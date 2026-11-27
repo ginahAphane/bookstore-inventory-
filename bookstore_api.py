@@ -1,84 +1,75 @@
 import requests
+
+
 API_URL = "https://6b0981e96a4ecd58b0077b07.mockapi.io/Api/Books"
 
 def get_books():
-    """GET all books - READ"""
-    try:
-        response = requests.get(API_URL)
-        response.raise_for_status()
-        print("GET All Books - Status:", response.status_code)
-        print(response.json())
-        return response.json()
-    except requests.exceptions.HTTPError as err:
-        print("GET failed with HTTPError:", err)
+    """Get all books from the API."""
+    response = requests.get(API_URL)
+    print("GET:", response.status_code)
+    if response.status_code == 200:
+        books = response.json()
+        for book in books:
+            print(book)
+        return books
+    else:
+        print("GET failed:", response.text)
+        return []
 
-def add_book(book):
-    """POST a new book - CREATE"""
-    try:
-        response = requests.post(API_URL, json=book)
-        response.raise_for_status()
-        print("\nPOST New Book - Status:", response.status_code)
-        print(response.json())
-        return response.json()
-    except requests.exceptions.HTTPError as err:
-        print("POST failed with HTTPError:", err)
+def add_book(title, author, rating):
+    """Add a new book."""
+    new_book = {
+        "title": title,
+        "author": author,
+        "rating": rating
+    }
+    response = requests.post(API_URL, json=new_book)
+    print("POST:", response.status_code)
+    print(response.json())
+    return response.json() if response.status_code == 201 else None
 
-def update_book(book_id, updated_book):
-    """PUT - Replace a book completely by id"""
-    try:
-        url = f"{API_URL}/{book_id}"
-        response = requests.put(url, json=updated_book)
-        response.raise_for_status()
-        print(f"\nPUT Update Book {book_id} - Status:", response.status_code)
-        print(response.json())
-        return response.json()
-    except requests.exceptions.HTTPError as err:
-        print("PUT failed with HTTPError:", err)
+def update_book(book_id, updated_data):
+    """Update a book using its real ID."""
+    url = f"{API_URL}/{book_id}"
+    response = requests.put(url, json=updated_data)
+    print(f"PUT {book_id}:", response.status_code)
+    print(response.json())
+    return response
 
 def delete_book(book_id):
-    """DELETE a book by id, then GET it again to confirm it's gone"""
-    try:
-        url = f"{API_URL}/{book_id}"
-        response = requests.delete(url)
-        response.raise_for_status()
-        print(f"\nDELETE Book {book_id} - Status:", response.status_code)
-        print(response.json())
-    except requests.exceptions.HTTPError as err:
-        print("DELETE failed with HTTPError:", err)
-        return
+    """Delete a book using its real ID."""
+    url = f"{API_URL}/{book_id}"
+    response = requests.delete(url)
+    print(f"DELETE {book_id}:", response.status_code)
+    print(response.text)
+    return response
 
-    # Confirm deletion - this GET should now fail
-    print(f"\nConfirming Book {book_id} is deleted...")
-    try:
-        check = requests.get(url)
-        check.raise_for_status()
-        print("Unexpected - book still exists:", check.json())
-    except requests.exceptions.HTTPError as err:
-        print("Confirmed deleted. GET returned HTTPError as expected:", err)
+# --- Run the CRUD operations ---
 
-if __name__ == "__main__":
-    # 1. GET all books
-    get_books()
+print("--- 1. GET all books ---")
+all_books = get_books()
 
-    # 2. POST 6th book
-    new_book = {
-        "title": "I Know Why the Caged Bird Sings",
-        "author": "Maya Angelou",
-        "rating": "10"
-    }
-    add_book(new_book)
+print("\n--- 2. POST a new book ---")
+add_book("Atomic Habits", "James Clear", "4.9")
 
-    # 3. PUT - replace book id 3 completely
-    replacement_book = {
+print("\n--- 3. GET again to find the real IDs ---")
+all_books = get_books()
+print("Real IDs found:", [book["id"] for book in all_books])
+
+if len(all_books) >= 2:
+    print("\n--- 4. PUT update the first book ---")
+    first_id = all_books[0]["id"]
+    update_book(first_id, {
         "title": "The Silent Patient",
-        "author": "Alex Michaelides",
-        "rating": "8"
-    }
-    update_book("3", replacement_book)
+        "author": all_books[0].get("author", "Unknown"),
+        "rating": all_books[0].get("rating", "4.5")
+    })
 
-    # 4. DELETE - delete book id 5, then confirm
-    delete_book("5")
+    print("\n--- 5. DELETE the last book ---")
+    last_id = all_books[-1]["id"]
+    delete_book(last_id)
+else:
+    print("Not enough books to test PUT and DELETE")
 
-    # Final check - show what is left
-    print("\n--- Final List After All Operations ---")
-    get_books()
+print("\n--- 6. Final GET to confirm ---")
+get_books()
