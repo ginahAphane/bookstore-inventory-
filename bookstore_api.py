@@ -1,5 +1,5 @@
 import requests
-API_URL = "https://6b087d0358419b87a439a231.mockapi.io/books"
+API_URL = "https://6b0981e96a4ecd58b0077b07.mockapi.io/Api/Books"
 
 def get_books():
     """GET all books - READ"""
